@@ -116,8 +116,8 @@ class Api {
             $url = sprintf(
                 self::REVIEWS_URL,
                 $this->extension->getDashboardDomain(),
-                $data['webshop_id'],
-                $data['api_key']
+                rawurlencode($data['webshop_id']),
+                rawurlencode($data['api_key'])
             );
 
             $result = $this->doRequest($url, 'GET');
@@ -127,9 +127,10 @@ class Api {
                 }
                 return ['status' => 'success', 'ratings_summary' => $result['data']];
             }
-            return $this->generalHelper->createResponseError(__('General Error'));
+            return $this->generalHelper->createResponseError((string) __('General Error'));
         } catch (\Exception $e) {
-            return $this->generalHelper->createResponseError($e);
+            $this->logger->warning('Review import failed', ['exception_class' => get_class($e), 'code' => $e->getCode()]);
+            return $this->generalHelper->createResponseError((string) __('Import failed'));
         }
     }
 
@@ -138,8 +139,8 @@ class Api {
             $url = sprintf(
                 self::WEBSHOP_URL,
                 $this->extension->getDashboardDomain(),
-                $data['webshop_id'],
-                $data['api_key']
+                rawurlencode($data['webshop_id']),
+                rawurlencode($data['api_key'])
             );
 
             $result = $this->doRequest($url, 'GET');
@@ -149,9 +150,10 @@ class Api {
                 }
                 return ['status' => 'success', 'webshop' => $result['data']];
             }
-            return $this->generalHelper->createResponseError(__('General Error'));
+            return $this->generalHelper->createResponseError((string) __('General Error'));
         } catch (\Exception $e) {
-            return $this->generalHelper->createResponseError($e);
+            $this->logger->warning('Review import failed', ['exception_class' => get_class($e), 'code' => $e->getCode()]);
+            return $this->generalHelper->createResponseError((string) __('Import failed'));
         }
     }
 

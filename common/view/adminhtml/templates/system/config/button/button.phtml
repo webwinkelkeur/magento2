@@ -27,18 +27,19 @@
                     jQuery('#button-valued-note').text('');
                 },
                 onSuccess: function(response) {
-                    console.log(response);
                     resultSpan.find('.connecting').hide();
-                    var resultText = '';
-                    if (response.status > 200) {
-                        resultText = response.statusText;
-                    } else {
-                        var json = response.responseJSON;
-                        if (typeof json.msg != 'undefined') {
-                            resultText = json.msg;
-                        }
+                    var target = jQuery('#stats_result').empty();
+                    var json = response.responseJSON;
+                    if (response.status !== 200 || !json || !Array.isArray(json.messages)) {
+                        target.text(response.statusText);
+                        return;
                     }
-                    jQuery('#stats_result').html(resultText);
+                    json.messages.forEach(function (message) {
+                        jQuery('<span>')
+                            .addClass(message.success ? 'valued-success-import' : 'valued-error-import')
+                            .text(message.text)
+                            .appendTo(target);
+                    });
                 }
             });
         });

@@ -58,40 +58,40 @@ class Import extends Action {
                         $data['score_max'],
                         $data['total_reviews']
                     );
-                    $msg[$key] = '<span class="valued-success-import">' . $returnMsg . '</span>';
+                    $msg[$key] = ['success' => true, 'text' => (string) $returnMsg];
                 }
                 if ($data['status'] == 'error') {
-                    $returnMsg = __('Webshop ID: %1<br> %2', $key, $data['msg']);
-                    $msg[$key] = '<span class="valued-error-import">' . $returnMsg . '</span>';
+                    $returnMsg = __('Webshop ID: %1 — %2', $key, $data['msg']);
+                    $msg[$key] = ['success' => false, 'text' => (string) $returnMsg];
                 }
             }
         } else {
             $returnMsg = __('Empty result');
-            $msg[] = '<span class="valued-error-import">' . $returnMsg . '</span>';
+            $msg[] = ['success' => false, 'text' => (string) $returnMsg];
         }
 
         $storeId = $this->request->getParam('store');
         $websiteId = $this->request->getParam('website');
-        $displayMsg = '';
+        $displayMsg = [];
         if ($storeId || $websiteId) {
             $connectorData = $this->reviewHelper->getConnectorData($storeId, $websiteId);
             if (!empty($connectorData['webshop_id'])) {
                 if (!empty($msg[$connectorData['webshop_id']])) {
-                    $displayMsg = $msg[$connectorData['webshop_id']];
+                    $displayMsg[] = $msg[$connectorData['webshop_id']];
                 }
             } else {
                 $returnMsg = __('No updates found for this storeview');
-                $displayMsg = '<span class="webwinkelkeur-error-import">' . $returnMsg . '</span>';
+                $displayMsg[] = ['success' => false, 'text' => (string) $returnMsg];
             }
         } else {
-            $displayMsg = implode($msg);
+            $displayMsg = array_values($msg);
         }
 
         $this->cacheTypeList->cleanType('config');
 
         $result = $this->resultJsonFactory->create();
 
-        return $result->setData(['success' => true, 'msg' => $displayMsg]);
+        return $result->setData(['success' => true, 'messages' => $displayMsg]);
     }
 
     protected function _isAllowed() {

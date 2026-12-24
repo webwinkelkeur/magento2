@@ -23,8 +23,9 @@ use Valued\Magento2\Setup\ExtensionBase;
  */
 final class ModuleTest extends TestCase {
     private $om;
-    private Reviews $reviews;
-    private string $section;
+    // Magento 2.4.7 clears properties with null after running the suite.
+    private ?Reviews $reviews = null;
+    private ?string $section = null;
 
     protected function setUp(): void {
         $this->om = Bootstrap::getObjectManager();

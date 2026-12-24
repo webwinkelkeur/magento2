@@ -7,7 +7,7 @@ use Facebook\WebDriver\WebDriverBy as By;
 use PHPUnit\Framework\TestCase;
 
 final class ShopTest extends TestCase {
-    private RemoteWebDriver $driver;
+    private ?RemoteWebDriver $driver = null;
 
     protected function setUp(): void {
         $options = new ChromeOptions();

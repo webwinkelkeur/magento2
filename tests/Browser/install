@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+php bin/magento setup:install --base-url="$SHOP_URL/" --backend-frontname=backend \
+    --db-host="127.0.0.1:$DB_PORT" --db-user=root --db-password=fixture --db-name=shop \
+    --search-engine=opensearch --opensearch-host=127.0.0.1 --opensearch-port="$SEARCH_PORT" \
+    --opensearch-index-prefix=browser --use-rewrites=1 --admin-user=fixture \
+    --admin-password=LocalFixture123 --admin-email=admin@example.test --admin-firstname=Test --admin-lastname=Admin
+php bin/magento setup:upgrade
+php bin/magento deploy:mode:set developer
+php bin/magento config:set admin/security/use_form_key 0
+php bin/magento config:set dev/static/sign 0
+for pair in general/enabled=1 api/webshop_id=42 api/api_key=fixture.key reviews/enabled=1 sidebar/enabled=1; do
+    php bin/magento config:set "${BRAND,,}_magento2/${pair%=*}" "${pair#*=}"
+done
+php bin/magento cache:flush

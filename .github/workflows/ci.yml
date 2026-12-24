@@ -27,4 +27,4 @@ jobs:
       - name: Build both modules
         run: make
       - name: Run unit tests
-        run: phpunit tests
+        run: make test

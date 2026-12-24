@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Disposable integration environment. Requires Docker, Composer, PHP with Magento
+# extensions, mariadb-client and (for browser tests) Chrome + matching chromedriver.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+export BRAND=${BRAND:-WebwinkelKeur}
+case $BRAND in WebwinkelKeur|TrustProfile) ;; *) exit 2 ;; esac
+version=${MAGENTO_VERSION:-2.4.8-p5}
+case $version in
+    2.4.8-p5) commit=870a22c63d9d9b68fa3297962e2d5d5841115814 ;;
+    2.4.7-p10) commit=72561bf80652f57cc642a03e2c9a51d74a285b14 ;;
+    *) exit 2 ;;
+esac
+work=$(mktemp -d)
+export FIXTURES=$work/fixtures
+results=$root/test-results/$BRAND-$version
+mkdir -p "$FIXTURES" "$results"
+pids=()
+containers=()
+cleanup() {
+    for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+    for id in "${containers[@]}"; do docker rm -fv "$id" >/dev/null || true; done
+    # Keep only results, screenshots and HTTP status counts, not URLs or payloads.
+    if [[ -f $work/http.log ]]; then
+        awk 'match($0, /\[[0-9][0-9][0-9]\]:/) {counts[substr($0,RSTART+1,3)]++} END {for (code in counts) print code, counts[code]}' \
+            "$work/http.log" > "$results/http-status.log"
+    fi
+    cp "$FIXTURES"/*.png "$results/" 2>/dev/null || true
+    rm -rf "$work"
+}
+trap cleanup EXIT
+
+git clone --quiet --depth=1 --branch="$version" https://github.com/magento/magento2.git "$work/shop"
+cd "$work/shop"
+[[ $(git rev-parse HEAD) == "$commit" ]]
+composer install --no-interaction --prefer-dist --no-progress
+mkdir -p app/code/{Valued,"$BRAND"}
+cp -r "$root/common" app/code/Valued/Magento2
+cp -r "$root/$BRAND" "app/code/$BRAND/Magento2"
+cp "$root/tests/Fixtures/registration.php" app/code/Valued/Magento2/
+
+db=$(docker run -d -p 127.0.0.1::3306 -e MARIADB_ROOT_PASSWORD=fixture -e MARIADB_DATABASE=shop mariadb:11.4.8)
+containers+=("$db")
+search=$(docker run -d -p 127.0.0.1::9200 -e discovery.type=single-node -e DISABLE_SECURITY_PLUGIN=true \
+    -e 'OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m' opensearchproject/opensearch:2.19.3)
+containers+=("$search")
+export DB_PORT SEARCH_PORT API_PORT SHOP_URL DRIVER_PORT
+DB_PORT=$(docker port "$db" 3306/tcp | cut -d: -f2)
+SEARCH_PORT=$(docker port "$search" 9200/tcp | cut -d: -f2)
+curl -fsS --retry 30 --retry-delay 2 --retry-all-errors "http://127.0.0.1:$SEARCH_PORT/_cluster/health?wait_for_status=yellow" >/dev/null
+docker exec "$db" mariadb -pfixture -e 'CREATE DATABASE integration'
+
+port() {
+    php -r '$s = stream_socket_server("tcp://127.0.0.1:0"); echo explode(":", stream_socket_get_name($s, false))[1];'
+}
+API_PORT=$(port)
+echo success > "$FIXTURES/mode"
+php -S "127.0.0.1:$API_PORT" "$root/tests/Fixtures/dashboard.php" > "$work/api.log" 2>&1 &
+pids+=("$!")
+if [[ $1 != browser ]]; then
+    cp "$root/tests/install-config-mysql.php" dev/tests/integration/etc/
+    (cd dev/tests/integration && php -d memory_limit=2G ../../../vendor/bin/phpunit \
+        --log-junit "$results/integration.xml" "$root/tests/Integration")
+fi
+if [[ $1 != integration ]]; then
+    SHOP_URL=http://127.0.0.1:$(port)
+    bash "$root/tests/Browser/install" > "$work/install.log" || { tail -30 "$work/install.log"; exit 1; }
+    php -d memory_limit=2G -d opcache.enable_cli=1 -S "${SHOP_URL#http://}" -t pub \
+        "$root/tests/Browser/router.php" > "$work/http.log" 2>&1 &
+    pids+=("$!")
+    DRIVER_PORT=$(port)
+    chromedriver --port="$DRIVER_PORT" > "$work/driver.log" 2>&1 &
+    pids+=("$!")
+    curl -fsS --retry 10 --retry-all-errors "http://127.0.0.1:$DRIVER_PORT/status" >/dev/null
+    php vendor/bin/phpunit --log-junit "$results/browser.xml" "$root/tests/Browser"
+fi

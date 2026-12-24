@@ -42,3 +42,10 @@ phpstan : tools/phpstan/vendor/.updated
 tools/phpstan/vendor/.updated :
 	composer -d tools/phpstan install
 	touch $@
+
+.PHONY: test test-integration test-browser test-magento
+test:
+	phpunit tests/Unit
+
+test-integration test-browser test-magento: all
+	bin/test-magento $(patsubst test-%,%,$@)

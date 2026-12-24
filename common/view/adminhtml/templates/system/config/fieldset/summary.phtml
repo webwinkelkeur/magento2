@@ -26,7 +26,7 @@
                         <a href="<?= $block->escapeUrl($summary['link']['default']) ?>" target="_blank"><?= /* @noEscape */  __('%1 reviews', $block->escapeHtml((int) $summary['total_reviews'])) ?></a>
                     <?php else: ?>
                         <span class="valued-review-message">
-                            Website ID: <?= $block->escapeHtml($key) ?><br/>Error: <?= $block->escapeHtml($summary['msg']) ?>
+                            Website ID: <?= $block->escapeHtml($key) ?><br/>Error: <?= $block->escapeHtml(is_string($summary['msg'] ?? null) ? $summary['msg'] : __('Import failed')) ?>
                         </span>
                     <?php endif; ?>
                 </span>

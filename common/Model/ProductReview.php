@@ -88,6 +88,9 @@ class ProductReview {
         }
 
         $config = $this->invitationHelper->getConfigData($storeId);
+        if (!$config) {
+            throw new UnauthorizedException('Incorrect credentials');
+        }
         $this->isAuthorized($config, $requestData['webshop_id'], $requestData['api_key']);
 
         if (!$config['product_reviews']) {

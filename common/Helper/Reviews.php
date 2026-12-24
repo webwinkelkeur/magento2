@@ -13,6 +13,7 @@ use Magento\Framework\Stdlib\DateTime\DateTime;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Valued\Magento2\Helper\General as GeneralHelper;
+use Valued\Magento2\Model\ApiCredentials;
 use Valued\Magento2\Setup\ExtensionBase;
 
 class Reviews extends AbstractHelper {
@@ -95,7 +96,7 @@ class Reviews extends AbstractHelper {
             );
         }
 
-        if ($reviewsEnabled && $webshopId && $apiKey) {
+        if ($reviewsEnabled && ApiCredentials::valid($webshopId, $apiKey)) {
             $connectorData = [
                 'store_id' => $storeId,
                 'webshop_id' => $webshopId,

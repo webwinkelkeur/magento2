@@ -12,6 +12,7 @@ use Magento\Framework\App\Helper\AbstractHelper;
 use Magento\Framework\App\Helper\Context;
 use Magento\Store\Model\StoreManagerInterface;
 use Valued\Magento2\Helper\General as GeneralHelper;
+use Valued\Magento2\Model\ApiCredentials;
 use Valued\Magento2\Setup\ExtensionBase;
 
 class Invitation extends AbstractHelper {
@@ -122,7 +123,7 @@ class Invitation extends AbstractHelper {
                 $config['backlog'] = (30 * 86400);
             }
 
-            if (empty($config['webshop_id']) || empty($config['api_key'])) {
+            if (!ApiCredentials::valid($config['webshop_id'], $config['api_key'])) {
                 return false;
             }
 

@@ -38,11 +38,16 @@ final class ShopTest extends TestCase {
         $browser->findElement(By::id('username'))->sendKeys('fixture');
         $browser->findElement(By::id('login'))->sendKeys('LocalFixture123');
         $browser->findElement(By::cssSelector('button.action-login'))->click();
+        $browser->wait(60)->until(fn() => $browser->findElements(By::cssSelector('.admin__menu')),
+            'Magento did not finish admin login');
         $section = strtolower(getenv('BRAND')) . '_magento2';
         $browser->get(getenv('SHOP_URL') . '/backend/admin/system_config/edit/section/' . $section . '/');
+        // RequireJS binds the click handler asynchronously. Unrelated admin
+        // requests can keep jQuery.active nonzero even when import is ready.
         $browser->wait(60)->until(fn() => $browser->executeScript(
-            'return !!window.jQuery && !!window.Ajax && !jQuery.active && document.querySelector("#import_button") !== null;'
-        ));
+            'const button = document.querySelector("#import_button");
+             return !!(button && window.jQuery && jQuery._data(button, "events")?.click?.length);'
+        ), 'Magento did not bind the import button');
         foreach (['success' => 'Shop 42: Score 9.2/10 with 127 reviews', 'error' => 'Unavailable <em>fixture</em>'] as $mode => $expected) {
             file_put_contents(getenv('FIXTURES') . '/mode', $mode);
             $browser->executeScript('document.querySelector("#import_button").click()');

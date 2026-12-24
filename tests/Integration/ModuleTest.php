@@ -3,6 +3,8 @@
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Config\Model\Config;
 use Magento\Framework\App\Config\ReinitableConfigInterface;
+use Magento\Framework\Event;
+use Magento\Framework\Event\Observer;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Review\Model\Review;
@@ -10,10 +12,12 @@ use Magento\Sales\Model\Order;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Valued\Magento2\Block\Widget\Summary;
 use Valued\Magento2\Helper\Reviews;
 use Valued\Magento2\Model\Api;
 use Valued\Magento2\Model\ProductReview;
+use Valued\Magento2\Observer\OrderSave;
 use Valued\Magento2\Setup\ExtensionBase;
 
 /**
@@ -105,6 +109,19 @@ final class ModuleTest extends TestCase {
             $result = $this->om->get(Api::class)->getReviews('manual');
             self::assertSame(['status' => 'error', 'msg' => 'Import failed'], $result[42]);
         }
+    }
+
+    public function testInvitationErrorIsLoggedWithoutInterruptingOrderSave(): void {
+        $order = $this->om->create(Order::class);
+        $error = new Error('Failed to retrieve product image');
+        $api = $this->createMock(Api::class);
+        $api->expects(self::once())->method('sendInvitation')->with(self::identicalTo($order))
+            ->willThrowException($error);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('critical')->with(self::identicalTo($error));
+
+        $event = new Event(['order' => $order]);
+        (new OrderSave($api, $logger))->execute(new Observer(['event' => $event]));
     }
 
     /** @magentoDataFixture Magento/Sales/_files/order.php */

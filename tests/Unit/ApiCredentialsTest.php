@@ -4,7 +4,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Valued\Magento2\Model\ApiCredentials;
 
-require_once __DIR__ . '/../common/Model/ApiCredentials.php';
+require_once __DIR__ . '/../../common/Model/ApiCredentials.php';
 
 final class ApiCredentialsTest extends TestCase {
     private const KEY = '0123456789abcdef0123456789abcdef';

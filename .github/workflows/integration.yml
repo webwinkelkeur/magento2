@@ -1,0 +1,57 @@
+name: Magento integration
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  magento:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        brand: [WebwinkelKeur, TrustProfile]
+        magento: [2.4.7-p10, 2.4.8-p5]
+        include:
+          - magento: 2.4.7-p10
+            php: '8.3'
+          - magento: 2.4.8-p5
+            php: '8.4'
+    env:
+      BRAND: ${{ matrix.brand }}
+      MAGENTO_VERSION: ${{ matrix.magento }}
+      COMPOSER_CACHE_DIR: ${{ github.workspace }}/composer-cache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, curl, gd, intl, mbstring, pdo_mysql, soap, sockets, xsl, zip
+          tools: composer:v2
+          coverage: none
+          ini-values: memory_limit=2G
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.COMPOSER_CACHE_DIR }}/files
+          key: composer-magento-${{ matrix.magento }}
+      - name: Check browser and install database clients
+        run: |
+          google-chrome --version
+          chromedriver --version
+          sudo apt-get update -qq
+          sudo apt-get install -y mariadb-client
+      - run: make test-magento
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: diagnostics-${{ matrix.brand }}-${{ matrix.magento }}
+          path: test-results/
+          retention-days: 7

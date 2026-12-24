@@ -30,7 +30,6 @@
                 <field id="api_key" translate="label" type="text" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Api Key</label>
                     <backend_model>Valued\Magento2\Model\System\Config\Backend\ApiCredential</backend_model>
-                    <validate>validate-length maximum-length-32</validate>
                 </field>
 			</group>
             <group id="reviews" translate="label" type="text" sortOrder="4" showInDefault="1" showInWebsite="1" showInStore="1">

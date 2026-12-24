@@ -10,9 +10,8 @@ final class ApiCredentials {
     }
 
     public static function validApiKey($value): bool {
-        // The dashboard issued uniqid('', true) keys before switching to 32 hex characters.
-        return is_string($value)
-            && preg_match('/^(?:[0-9a-f]{32}|[0-9a-f]{13}[0-9]\.[0-9]{8})$/D', $value);
+        // Allow URL-unreserved characters without tying keys to a specific generator.
+        return is_string($value) && preg_match('/^[A-Za-z0-9._~-]+$/D', $value);
     }
 
     public static function valid($webshopId, $apiKey): bool {

@@ -24,9 +24,13 @@
                 <comment>You can find the necessary information by logging in at https://{{ DASHBOARD_DOMAIN }}. Navigate to Installation > Wizard and follow the installation instructions. As addition next to the activation of this extension we also recommend you to follow the installation wizard and install the {{ PROJECT }} widget and banners.</comment>
                 <field id="webshop_id" translate="label" type="text" sortOrder="4" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Webshop ID</label>
+                    <backend_model>Valued\Magento2\Model\System\Config\Backend\ApiCredential</backend_model>
+                    <validate>validate-digits validate-greater-than-zero validate-length maximum-length-10</validate>
                 </field>
                 <field id="api_key" translate="label" type="text" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Api Key</label>
+                    <backend_model>Valued\Magento2\Model\System\Config\Backend\ApiCredential</backend_model>
+                    <validate>validate-length maximum-length-32</validate>
                 </field>
 			</group>
             <group id="reviews" translate="label" type="text" sortOrder="4" showInDefault="1" showInWebsite="1" showInStore="1">

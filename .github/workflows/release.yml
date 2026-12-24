@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: phpunit:11.5
+          coverage: none
+      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+      - run: phpunit tests
+      - name: Build and verify release packages
+        run: |
+          export MODULE_VERSION="${GITHUB_REF_NAME#v}"
+          for project in WebwinkelKeur TrustProfile; do
+            package=$(bin/package "$project")
+            manual=$(bin/prepare-manual-install-package "$package")
+            unzip -tq "$package"
+            unzip -tq "$manual"
+          done
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          awk -v version="$version" '/^## / { show = ($2 == version); next } show' CHANGELOG.md > notes.md
+          if grep -q '[^[:space:]]' notes.md; then
+            notes=(--notes-file notes.md)
+          else
+            notes=(--generate-notes)
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "WebwinkelKeur and TrustProfile for Magento 2 $GITHUB_REF_NAME" \
+            "${notes[@]}" dist/*.zip

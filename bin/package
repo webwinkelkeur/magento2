@@ -10,7 +10,7 @@ fi
 
 project="$1"
 
-version="$(git describe --tags --match 'v*' | sed 's/-.*$/-BETA/')"
+version="${MODULE_VERSION:-$(git describe --tags --match 'v*' | sed 's/-.*$/-BETA/')}"
 version="${version#v}"
 export MODULE_VERSION="$version"
 

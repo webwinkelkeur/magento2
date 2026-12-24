@@ -1,6 +1,12 @@
 name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to release (e.g. v2.3.7)
+        required: true
+        type: string
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
@@ -9,11 +15,16 @@ permissions:
 
 jobs:
   release:
-    if: github.event.created && !github.event.deleted
+    if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted)
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     runs-on: ubuntu-latest
     steps:
+      - name: Validate version tag
+        run: '[[ $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
       - uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
@@ -21,10 +32,10 @@ jobs:
           tools: phpunit:11.5
           coverage: none
       - run: sudo apt-get update && sudo apt-get install -y libarchive-tools
-      - run: phpunit tests
+      - run: make test
       - name: Build and verify release packages
         run: |
-          export MODULE_VERSION="${GITHUB_REF_NAME#v}"
+          export MODULE_VERSION="${RELEASE_TAG#v}"
           for project in WebwinkelKeur TrustProfile; do
             package=$(bin/package "$project")
             manual=$(bin/prepare-manual-install-package "$package")
@@ -35,13 +46,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=${GITHUB_REF_NAME#v}
+          version=${RELEASE_TAG#v}
           awk -v version="$version" '/^## / { show = ($2 == version); next } show' CHANGELOG.md > notes.md
           if grep -q '[^[:space:]]' notes.md; then
             notes=(--notes-file notes.md)
           else
             notes=(--generate-notes)
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag \
-            --title "WebwinkelKeur and TrustProfile for Magento 2 $GITHUB_REF_NAME" \
+          gh release create "$RELEASE_TAG" --verify-tag \
+            --title "WebwinkelKeur and TrustProfile for Magento 2 $RELEASE_TAG" \
             "${notes[@]}" dist/*.zip

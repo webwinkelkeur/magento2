@@ -43,6 +43,14 @@ tools/phpstan/vendor/.updated :
 	composer -d tools/phpstan install
 	touch $@
 
+.PHONY: marketplace-check
+marketplace-check:
+	composer -d tools/phpcs install --no-interaction --no-progress
+	set -e; for project in $(PROJECTS); do \
+		package=$$(bin/package "$$project"); \
+		bin/check-package "$$package"; \
+	done
+
 .PHONY: test test-integration test-browser test-magento
 test:
 	phpunit tests/Unit

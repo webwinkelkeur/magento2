@@ -33,13 +33,14 @@ jobs:
           coverage: none
       - run: sudo apt-get update && sudo apt-get install -y libarchive-tools
       - run: make test
+      - run: composer -d tools/phpcs install --no-interaction --no-progress
       - name: Build and verify release packages
         run: |
           export MODULE_VERSION="${RELEASE_TAG#v}"
           for project in WebwinkelKeur TrustProfile; do
             package=$(bin/package "$project")
             manual=$(bin/prepare-manual-install-package "$package")
-            unzip -tq "$package"
+            bin/check-package "$package"
             unzip -tq "$manual"
           done
       - name: Publish GitHub release

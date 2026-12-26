@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+unzip -q "$1" -d "$work"
+"$root/tools/phpcs/vendor/bin/phpcs" -qns --standard=Magento2 --severity=10 "$work"

@@ -2,7 +2,7 @@
 
 namespace Valued\Magento2\Model;
 
-final class ApiCredentials {
+class ApiCredentials {
     public static function validWebshopId($value): bool {
         return (is_string($value) || is_int($value))
             && preg_match('/^[1-9][0-9]{0,9}$/D', (string) $value)

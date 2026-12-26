@@ -1,0 +1,11 @@
+{
+    "name": "webwinkelkeur/phpcs",
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    },
+    "require-dev": {
+        "magento/magento-coding-standard": "^42.0"
+    }
+}
